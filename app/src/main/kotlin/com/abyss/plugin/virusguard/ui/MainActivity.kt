@@ -4,6 +4,9 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.abyss.plugin.virusguard.ShieldGraph
+import com.abyss.plugin.virusguard.ui.state.ShieldViewModel
 import com.abyss.plugin.virusguard.ui.theme.ShieldTheme
 
 /**
@@ -16,10 +19,14 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        ShieldGraph.init(applicationContext)
         enableEdgeToEdge()
         setContent {
+            val viewModel: ShieldViewModel = viewModel(
+                factory = ShieldViewModel.factory(ShieldGraph.repository, ShieldGraph.collector),
+            )
             ShieldTheme {
-                ShieldApp()
+                ShieldApp(actions = viewModel)
             }
         }
     }

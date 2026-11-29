@@ -1,6 +1,14 @@
 package com.abyss.plugin.virusguard.ui
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.abyss.plugin.virusguard.ui.glass.LiquidGlassBox
+import com.abyss.plugin.virusguard.ui.state.ShieldActions
+import com.abyss.plugin.virusguard.ui.state.UiMessage
+import kotlinx.coroutines.delay
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -30,6 +38,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
@@ -84,8 +93,9 @@ fun rememberShieldNavigator(initialKey: String = ShieldDestinationKeys.SHIELD): 
  *  → 底部液态玻璃导航条（悬浮在内容之上，消费系统导航栏 insets）。
  */
 @Composable
-fun ShieldApp(modifier: Modifier = Modifier) {
+fun ShieldApp(actions: ShieldActions, modifier: Modifier = Modifier) {
     val navigator = rememberShieldNavigator()
+    val ui by actions.ui.collectAsStateWithLifecycle()
     Box(modifier.fillMaxSize()) {
         AmbientBackdrop()
         Column(
@@ -95,7 +105,7 @@ fun ShieldApp(modifier: Modifier = Modifier) {
                 .windowInsetsPadding(WindowInsets.navigationBars)
                 .padding(bottom = NavBarReserve),
         ) {
-            ShieldTopBar()
+            ShieldTopBar(levelLabel = ui.settings.protectionLevel.label)
             AnimatedContent(
                 targetState = navigator.selectedKey,
                 transitionSpec = {
@@ -104,16 +114,22 @@ fun ShieldApp(modifier: Modifier = Modifier) {
                 },
                 label = "screen",
             ) { key ->
+                val onNavigate: (String) -> Unit = { navigator.select(it) }
                 when (key) {
-                    ShieldDestinationKeys.SCAN -> ScanScreen()
-                    ShieldDestinationKeys.EVENTS -> EventsScreen()
-                    ShieldDestinationKeys.ENGINE -> EngineScreen()
-                    ShieldDestinationKeys.SETTINGS -> SettingsScreen()
-                    else -> DashboardScreen()
+                    ShieldDestinationKeys.SCAN -> ScanScreen(actions, onNavigate)
+                    ShieldDestinationKeys.EVENTS -> EventsScreen(actions, onNavigate)
+                    ShieldDestinationKeys.ENGINE -> EngineScreen(actions, onNavigate)
+                    ShieldDestinationKeys.SETTINGS -> SettingsScreen(actions, onNavigate)
+                    else -> DashboardScreen(actions, onNavigate)
                 }
             }
             Spacer(Modifier.size(16.dp))
         }
+        ShieldMessageHost(
+            message = ui.message,
+            onConsume = actions::consumeMessage,
+            modifier = Modifier.align(Alignment.TopCenter),
+        )
         Box(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
@@ -131,7 +147,7 @@ fun ShieldApp(modifier: Modifier = Modifier) {
 
 /** 自绘顶栏：标题列（左）+ 状态胶囊（右），消费状态栏 insets。 */
 @Composable
-private fun ShieldTopBar() {
+private fun ShieldTopBar(levelLabel: String) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -152,7 +168,7 @@ private fun ShieldTopBar() {
             )
         }
         StatusPill(
-            text = "防护已开启",
+            text = levelLabel + "防护已开启",
             tone = PillTone.EMERALD,
             leading = { PulsingDot() },
         )
@@ -175,4 +191,34 @@ private fun PulsingDot() {
             .graphicsLayer { alpha = pulseAlpha }
             .background(MaterialTheme.colorScheme.primary, shape = CircleShape),
     )
+}
+
+
+/**
+ * 一次性消息宿主：顶部悬浮的液态玻璃胶囊，3 秒自动消退（Snackbar 语义，零依赖）。
+ */
+@Composable
+private fun ShieldMessageHost(message: UiMessage?, onConsume: () -> Unit, modifier: Modifier = Modifier) {
+    AnimatedVisibility(
+        visible = message != null,
+        modifier = modifier
+            .windowInsetsPadding(WindowInsets.statusBars)
+            .padding(top = 8.dp, start = 16.dp, end = 16.dp),
+        enter = fadeIn(tween(220)) + slideInVertically { -it / 2 },
+        exit = fadeOut(tween(180)) + slideOutVertically { -it / 2 },
+    ) {
+        val current = message ?: return@AnimatedVisibility
+        LaunchedEffect(current) {
+            delay(3_000)
+            onConsume()
+        }
+        LiquidGlassBox(shape = RoundedCornerShape(20.dp), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)) {
+            Column {
+                Text(current.text, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
+                current.detail?.let {
+                    Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+    }
 }

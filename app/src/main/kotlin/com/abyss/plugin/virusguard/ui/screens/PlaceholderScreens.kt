@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.BugReport
 import androidx.compose.material.icons.outlined.Memory
-import androidx.compose.material.icons.outlined.Radar
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material3.MaterialTheme
@@ -20,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import com.abyss.plugin.virusguard.ui.components.EmptyState
 import com.abyss.plugin.virusguard.ui.components.GlassCard
 import com.abyss.plugin.virusguard.ui.components.SectionHeader
+import com.abyss.plugin.virusguard.ui.state.ShieldActions
 
 /**
  * 五个主页面的占位实现（Task 3-a UI 底座）。
@@ -31,7 +31,7 @@ import com.abyss.plugin.virusguard.ui.components.SectionHeader
 
 /** 防护总览（默认首页）。 */
 @Composable
-fun DashboardScreen() {
+fun DashboardScreen(actions: ShieldActions, onNavigate: (String) -> Unit) {
     PlaceholderScreen(
         overline = "Live threat intel",
         title = "防护总览",
@@ -42,22 +42,9 @@ fun DashboardScreen() {
     )
 }
 
-/** 扫描页。 */
-@Composable
-fun ScanScreen() {
-    PlaceholderScreen(
-        overline = "Deep scan",
-        title = "应用扫描",
-        description = "已安装应用逐个体检、签名库比对与云查询（默认关闭、只传哈希）将在这里发起。当前为占位页。",
-        icon = Icons.Outlined.Radar,
-        emptyTitle = "尚未开始扫描",
-        emptyMessage = "扫描入口与进度环将在后续任务接入。",
-    )
-}
-
 /** 拦截 / 事件页。 */
 @Composable
-fun EventsScreen() {
+fun EventsScreen(actions: ShieldActions, onNavigate: (String) -> Unit) {
     PlaceholderScreen(
         overline = "Interception log",
         title = "拦截记录",
@@ -70,7 +57,7 @@ fun EventsScreen() {
 
 /** 引擎页。 */
 @Composable
-fun EngineScreen() {
+fun EngineScreen(actions: ShieldActions, onNavigate: (String) -> Unit) {
     PlaceholderScreen(
         overline = "Engine status",
         title = "判定引擎",
@@ -83,7 +70,7 @@ fun EngineScreen() {
 
 /** 设置页。 */
 @Composable
-fun SettingsScreen() {
+fun SettingsScreen(actions: ShieldActions, onNavigate: (String) -> Unit) {
     PlaceholderScreen(
         overline = "Preferences",
         title = "设置",
