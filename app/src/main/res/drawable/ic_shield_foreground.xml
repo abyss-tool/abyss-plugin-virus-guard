@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 启动器前景：翡翠盾徽 + 对勾（24 单位路径缩放进 108 安全区） -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:scaleX="0.78"
+        android:scaleY="0.78"
+        android:translateX="44.64"
+        android:translateY="44.64">
+        <path
+            android:fillColor="#34D399"
+            android:pathData="M12,1.5 L21,5 V11.2 C21,16.6 17.2,21.3 12,22.8 C6.8,21.3 3,16.6 3,11.2 V5 Z" />
+        <path
+            android:fillColor="#053B2A"
+            android:pathData="M10.6,16.2 L6.9,12.5 L8.6,10.8 L10.6,12.8 L15.4,8 L17.1,9.7 Z" />
+    </group>
+</vector>
