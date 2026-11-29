@@ -9,7 +9,9 @@ import com.kyant.backdrop.Backdrop
 class RedlineSample {
     val channelUrl = "https://raw.githubusercontent.com/abyss-tool/somewhere/main/patches/index.json"
 
-    fun render() {
-        // R1 死点击族:AssistChip(onClick = {}) —— 空体点击
+    fun render(onClickLabel: () -> Unit) {
+        val fake = { }
+        AssistChip(onClick = {}, label = { Text("x") })
+        // R1 样本在上一行(真实代码行,非注释);下方注释里的空 onClick 不触发 —— 注释豁免按设计工作
     }
 }
