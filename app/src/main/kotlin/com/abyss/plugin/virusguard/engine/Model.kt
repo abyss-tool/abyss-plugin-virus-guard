@@ -1,5 +1,7 @@
 package com.abyss.plugin.virusguard.engine
 
+import kotlinx.serialization.Serializable
+
 import java.net.URI
 import java.util.Locale
 
@@ -16,12 +18,14 @@ import java.util.Locale
  */
 
 /** 扫描目标类型。 */
+@Serializable
 enum class TargetKind { APK, FILE, URL }
 
 /**
  * 行为原语 —— 安装后观测 / 静态推断得到的滥用行为最小单元。
  * 行为引擎用「原语集合 ⊇ 已知滥用序列」做序列命中，而非单点阈值。
  */
+@Serializable
 enum class BehaviorFlag {
     SMS_BURST,
     ACCESSIBILITY_ABUSE,
@@ -40,6 +44,7 @@ enum class BehaviorFlag {
  * IP 字面量主机 / punycode / userinfo 戏法（`good.com@evil.xyz`）/
  * 子域深度 / 数字与连字符密度 / 可疑 TLD / 子域关键词 / 品牌错配。
  */
+@Serializable
 data class UrlFeatures(
     val host: String,
     val path: String = "",
@@ -119,6 +124,7 @@ data class UrlFeatures(
  * 什么就判什么；缺失字段对应的引擎以「无输入」退出融合，而不是记 0 分 ——
  * 这是 Gen-10 → Gen-20 的关键差异：**0 分是结论，无输入不是**。
  */
+@Serializable
 data class ThreatInput(
     val target: String,
     val kind: TargetKind,

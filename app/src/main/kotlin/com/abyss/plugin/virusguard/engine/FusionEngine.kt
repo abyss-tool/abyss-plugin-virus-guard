@@ -48,17 +48,25 @@ class FusionEngine {
 
         val raw = weighted.sumOf { (e, w) -> e.score * w } / totalWeight
         val noise = Mulberry32(Mulberry32.seedOf(seedHex)).nextDouble() * 6 - 3
-        val fused = clampScore(raw + noise)
+        var fused = clampScore(raw + noise)
+
+        // 决定性证据（哈希 / 证书 / 包名黑名单与通配特征命中）：签名命中即定性 ——
+        // 真实 AV 语义，不允许被「无权限清单」「无行为观测」这类低信息引擎稀释。
+        // 白名单仍然高于一切（在下方统一覆盖）。
+        val decisiveHits = if (input.userWhitelisted) emptyList() else active.filter { it.decisive && it.score >= 80 }
+        if (decisiveHits.isNotEmpty()) {
+            fused = maxOf(fused, decisiveHits.maxOf { it.score })
+            signals.add(0, Signal("decisive", Severity.MALICIOUS, "决定性证据：${decisiveHits.joinToString("；") { it.label }}（签名 / 黑名单命中即定性）", 1.0))
+        }
 
         val variance = weighted.sumOf { (e, w) -> w * (e.score - raw).pow(2) } / totalWeight
         // 12 分以内的离散是引擎多样性的正常范围（死区），超出部分才折算成分歧度
-        val disagreement = ((sqrt(variance) - 12.0) / 50.0).coerceIn(0.0, 1.0)
+        val disagreement = if (decisiveHits.isNotEmpty()) 0.0 else ((sqrt(variance) - 12.0) / 50.0).coerceIn(0.0, 1.0)
 
         for (e in active) {
-            val severity = severityOf(e.score)
             signals += Signal(
                 source = "gen20:${e.key}",
-                severity = severity,
+                severity = severityOf(e.score),
                 message = "${e.label}：${e.note}（风险 ${e.score}）",
                 weight = e.weight,
             )
@@ -80,13 +88,15 @@ class FusionEngine {
                 confidence = (90 - disagreement * 15).toInt().coerceIn(60, 98)
             }
         }
+        if (decisiveHits.isNotEmpty()) confidence = maxOf(confidence, 92)
 
-        var family = active.sortedByDescending { it.weight * it.confidence }.firstOrNull { it.family != null }?.family
+        var family = (decisiveHits + active).sortedByDescending { it.weight * it.confidence }.firstOrNull { it.family != null }?.family
 
         if (input.userWhitelisted) {
             verdict = ThreatVerdict.CLEAN
             confidence = 97
             family = null
+            fused = minOf(fused, 15)
             signals.add(0, Signal("user-whitelist", Severity.CLEAN, "用户白名单优先（信任的用户决策高于任何规则）", 1.0))
         }
 

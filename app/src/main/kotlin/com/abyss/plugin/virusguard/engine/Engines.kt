@@ -73,7 +73,7 @@ class HashEngine : Engine {
         if (bloom == null) return score(2, "哈希黑名单未加载（特征库为空，仅作弱信号）", 20)
         val hit = bloom.mightContain(hash) && hash in index.rules.hashBlocklist
         return if (hit) {
-            score(100, "命中 SHA-256 黑名单（布隆预过滤 + 精确复核）", 100, index.rules.hashFamilies[hash])
+            score(100, "命中 SHA-256 黑名单（布隆预过滤 + 精确复核）", 100, index.rules.hashFamilies[hash], decisive = true)
         } else {
             // 未命中是「弱证据」：新样本天然不在黑名单里，置信度刻意压低，
             // 避免它在与启发式 / 行为引擎的融合里稀释真实威胁信号
@@ -103,6 +103,7 @@ class SignatureEngine : Engine {
         var risk = 0.0
         var family: String? = null
         var confidence = 75
+        var decisive = false
 
         if (input.kind == TargetKind.APK) {
             val certs = input.signerCertSha256.map { it.trim().lowerNorm() }.filter { it.isNotEmpty() }
@@ -115,6 +116,7 @@ class SignatureEngine : Engine {
                 certs.any { it in rules.certBlocklist } -> {
                     risk += 95
                     notes += "签名证书指纹命中黑名单"
+                    decisive = true
                 }
                 certs.any { it in rules.certTrustlist } -> notes += "可信发布者证书"
                 else -> {
@@ -126,6 +128,7 @@ class SignatureEngine : Engine {
             if (VerdictEngine.matchesBlocklist(pkg, rules.packageNameBlocklist)) {
                 risk += 90
                 notes += "包名命中黑名单"
+                decisive = true
             } else if (VerdictEngine.matchesBlocklist(pkg, rules.packageNameWatchlist)) {
                 risk += 40
                 notes += "包名命中观察名单"
@@ -149,12 +152,13 @@ class SignatureEngine : Engine {
             risk += 80
             notes += "通配特征命中 → ${tokenHit.family}"
             family = tokenHit.family
+            decisive = true
         }
         if (risk == 0.0) {
             risk = 6.0
             notes += "特征与信誉平稳"
         }
-        return score(clampScore(risk), notes.joinToString("；"), confidence, family)
+        return score(clampScore(risk), notes.joinToString("；"), confidence, family, decisive = decisive)
     }
 }
 

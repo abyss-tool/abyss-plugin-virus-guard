@@ -1,12 +1,17 @@
 package com.abyss.plugin.virusguard.engine
 
+import kotlinx.serialization.Serializable
+
 /** 信号严重度（与裁决阈值同刻度：≥65 恶意 / ≥38 可疑 / 其余安全）。 */
+@Serializable
 enum class Severity { CLEAN, SUSPICIOUS, MALICIOUS, UNKNOWN }
 
 /** Gen-20 裁决结论。 */
+@Serializable
 enum class ThreatVerdict { CLEAN, SUSPICIOUS, MALICIOUS, UNKNOWN }
 
 /** 单引擎评分（0-100 风险度）+ 引擎自报置信度（0 = 无输入，退出融合）。 */
+@Serializable
 data class EngineScore(
     val key: String,
     val label: String,
@@ -17,9 +22,15 @@ data class EngineScore(
     val family: String? = null,
     /** 谱系相似度（仅谱系引擎填写，0..100）。 */
     val similarity: Int? = null,
+    /**
+     * 决定性证据（哈希 / 证书 / 包名黑名单与通配特征命中）：真实 AV 语义里
+     * 「签名命中即定性」—— 不允许被低信息引擎（无权限清单、无行为观测）稀释。
+     */
+    val decisive: Boolean = false,
 )
 
 /** 判定理由链上的一条信号（给「为什么」一个可读答案）。 */
+@Serializable
 data class Signal(
     val source: String,
     val severity: Severity,
@@ -28,6 +39,7 @@ data class Signal(
 )
 
 /** 模拟引爆轨迹（静态特征 → 动态行为的推断记录，非真实沙箱，如实标注）。 */
+@Serializable
 data class Trace(
     val source: String,
     val message: String,
@@ -36,12 +48,14 @@ data class Trace(
 )
 
 /** 多态谱系归因结果。 */
+@Serializable
 data class LineageMatch(val family: String, val similarity: Int)
 
 /**
  * 完整判定报告 —— 可审计：每个引擎的评分、权重、置信度，理由链，引爆轨迹，
  * 融合分与最终置信度全部落盘，任何一个裁决都能被逐引擎回放。
  */
+@Serializable
 data class VerdictReport(
     val id: String,
     val target: String,
@@ -87,5 +101,6 @@ interface Engine {
         confidence: Int,
         family: String? = null,
         similarity: Int? = null,
-    ): EngineScore = EngineScore(key, label, score.coerceIn(0, 100), note, defaultWeight, confidence.coerceIn(0, 100), family, similarity)
+        decisive: Boolean = false,
+    ): EngineScore = EngineScore(key, label, score.coerceIn(0, 100), note, defaultWeight, confidence.coerceIn(0, 100), family, similarity, decisive)
 }

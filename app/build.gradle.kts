@@ -1,6 +1,7 @@
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
+    id("org.jetbrains.kotlin.plugin.serialization")
 }
 
 android {
@@ -58,8 +59,14 @@ android {
 }
 
 dependencies {
-    // M1 切片零外部依赖：契约以镜像副本内置（唯一事实源 = 主仓 plugin-sdk，
-    // v0.2 AIDL 桥接入后改经发布工件）；UI 为最小 Compose 免依赖薄壳。
+    // 契约以镜像副本内置（唯一事实源 = 主仓 plugin-sdk，v0.2 AIDL 桥接入后
+    // 改经发布工件）。数据层依赖与主仓同矩阵：
+    //   serialization 1.9.0 —— 规则包 / 设置 / 扫描报告 JSON；
+    //   eddsa 0.3.0 —— 纯 Java Ed25519（API 21+），补丁通道 minisign 验签
+    //   与 CI 的 tools/minisign_py.py 同格式互验（N-SEC-001 端上闭环）。
+    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0")
+    implementation("net.i2p.crypto:eddsa:0.3.0")
+
     testImplementation(kotlin("test"))
 }
 
