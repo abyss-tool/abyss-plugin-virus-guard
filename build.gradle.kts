@@ -3,4 +3,6 @@
 plugins {
     id("com.android.application") version "8.13.2" apply false
     id("org.jetbrains.kotlin.android") version "2.3.21" apply false
+    // 规则包 / 设置 / 扫描报告的 JSON 序列化（与主仓同矩阵：serialization 1.9.0）
+    id("org.jetbrains.kotlin.plugin.serialization") version "2.3.21" apply false
 }

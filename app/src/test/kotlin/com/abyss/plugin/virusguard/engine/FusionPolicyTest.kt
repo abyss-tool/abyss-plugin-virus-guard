@@ -3,6 +3,7 @@ package com.abyss.plugin.virusguard.engine
 import com.abyss.plugin.virusguard.verdict.VerdictEngine
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -96,6 +97,31 @@ class FusionPolicyTest {
         assertEquals(97, r.confidence)
         assertEquals("user-whitelist", r.signals.first().source)
         assertEquals(null, r.family)
+    }
+
+    @Test
+    fun `融合 - 决定性证据不被低信息引擎稀释`() {
+        val r = FusionEngine().fuse(
+            input,
+            listOf(es("sig", 80, 75).copy(decisive = true), es("heur", 5), es("beh", 5, 40), es("det", 5), es("ml", 20)),
+            "00".repeat(32),
+        )
+        assertEquals(ThreatVerdict.MALICIOUS, r.verdict)
+        assertTrue("决定性证据下融合分不得低于证据分：${r.fusedScore}", r.fusedScore >= 80)
+        assertTrue(r.confidence >= 92)
+        assertEquals("decisive", r.signals.first().source)
+    }
+
+    @Test
+    fun `融合 - 白名单高于决定性证据`() {
+        val r = FusionEngine().fuse(
+            input.copy(userWhitelisted = true),
+            listOf(es("sig", 80, 75).copy(decisive = true, family = "banking-trojan")),
+            "00".repeat(32),
+        )
+        assertEquals(ThreatVerdict.CLEAN, r.verdict)
+        assertTrue(r.fusedScore <= 15)
+        assertNull(r.family)
     }
 
     @Test

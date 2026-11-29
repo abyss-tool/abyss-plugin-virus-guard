@@ -1,5 +1,7 @@
 package com.abyss.plugin.virusguard.engine
 
+import kotlinx.serialization.Serializable
+
 import com.abyss.plugin.virusguard.verdict.VerdictEngine
 
 /**
@@ -8,6 +10,7 @@ import com.abyss.plugin.virusguard.verdict.VerdictEngine
  * **绝不自动卸载**（N-VIR-006）。最高强度 = QUARANTINE（隔离冻结：禁用
  * 组件 / 挂起，可恢复），卸载永远只在处置面板由用户显式触发。
  */
+@Serializable
 enum class ProtectionLevel(val label: String, val desc: String) {
     BASIC("基础", "只提示不干预：恶意与可疑项都交给人工确认，适合测试机"),
     STANDARD("标准", "恶意安装实时阻断；可疑项提示人工确认（推荐）"),
