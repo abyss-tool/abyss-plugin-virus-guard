@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Gen-20 深色主题：无 ActionBar、深墨绿窗口底（与 ShieldTheme.background 同色，
+         避免冷启动白闪）、系统栏透明（edge-to-edge，insets 由 Compose 自行消费）。
+         无 AppCompat 依赖，直接继承框架 Material 深色主题。 -->
+    <style name="Theme.AbyssVirusGuard" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#0D1211</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>

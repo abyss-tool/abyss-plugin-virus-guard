@@ -18,5 +18,18 @@
         <receiver
             android:name=".InstallEventReceiver"
             android:exported="false" />
+
+        <!-- Gen-20 UI 底座：独立可启动入口（Compose + 自研 LiquidGlass），
+             宿主内嵌入口随 META_UI_ENTRIES 接线（v0.2）。 -->
+        <activity
+            android:name=".ui.MainActivity"
+            android:exported="true"
+            android:theme="@style/Theme.AbyssVirusGuard"
+            android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
     </application>
 </manifest>
