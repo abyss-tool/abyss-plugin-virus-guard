@@ -2,6 +2,8 @@ plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.serialization")
+    // Compose 编译器插件（与 Kotlin 插件同版本，根脚本统一声明）
+    id("org.jetbrains.kotlin.plugin.compose")
 }
 
 android {
@@ -56,16 +58,38 @@ android {
     lint {
         disable += "ExpiredTargetSdkVersion"
     }
+    // Gen-20 UI：Jetpack Compose（Material 3 + 自研 LiquidGlass，零第三方玻璃库）
+    buildFeatures {
+        compose = true
+    }
 }
 
 dependencies {
     // 契约以镜像副本内置（唯一事实源 = 主仓 plugin-sdk，v0.2 AIDL 桥接入后
-    // 改经发布工件）。数据层依赖与主仓同矩阵：
+    // 改经发布工件）。依赖组与主仓同矩阵：
     //   serialization 1.9.0 —— 规则包 / 设置 / 扫描报告 JSON；
     //   eddsa 0.3.0 —— 纯 Java Ed25519（API 21+），补丁通道 minisign 验签
-    //   与 CI 的 tools/minisign_py.py 同格式互验（N-SEC-001 端上闭环）。
+    //   与 CI 的 tools/minisign_py.py 同格式互验（N-SEC-001 端上闭环）；
+    //   Compose BOM 2026.02.00 → compose 1.10.3 / material3 1.4.0，其余逐项钉死。
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0")
     implementation("net.i2p.crypto:eddsa:0.3.0")
+
+    val composeBom = platform("androidx.compose:compose-bom:2026.02.00")
+    implementation(composeBom)
+    implementation("androidx.compose.ui:ui")
+    implementation("androidx.compose.ui:ui-tooling-preview")
+    implementation("androidx.compose.foundation:foundation")
+    implementation("androidx.compose.animation:animation")
+    implementation("androidx.compose.material3:material3")
+    // 图标扩展集（Shield / Radar / GppGood / BugReport / Memory 等安全语义图标）
+    implementation("androidx.compose.material:material-icons-extended:1.7.8")
+    debugImplementation("androidx.compose.ui:ui-tooling")
+
+    implementation("androidx.activity:activity-compose:1.9.3")
+    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
+    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
+    implementation("androidx.core:core-ktx:1.15.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
 
     testImplementation(kotlin("test"))
 }
