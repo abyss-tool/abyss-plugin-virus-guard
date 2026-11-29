@@ -1,0 +1,10 @@
+# Gradle / AGP 构建产物（仓库无 wrapper，CI 经 setup-gradle 注入；本地构建输出不入库）
+.gradle/
+build/
+app/build/
+/local.properties
+.idea/
+*.iml
+.kotlin/
+__pycache__/
+*.pyc

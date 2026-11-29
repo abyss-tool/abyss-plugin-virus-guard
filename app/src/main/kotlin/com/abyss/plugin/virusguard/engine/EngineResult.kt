@@ -1,0 +1,91 @@
+package com.abyss.plugin.virusguard.engine
+
+/** 信号严重度（与裁决阈值同刻度：≥65 恶意 / ≥38 可疑 / 其余安全）。 */
+enum class Severity { CLEAN, SUSPICIOUS, MALICIOUS, UNKNOWN }
+
+/** Gen-20 裁决结论。 */
+enum class ThreatVerdict { CLEAN, SUSPICIOUS, MALICIOUS, UNKNOWN }
+
+/** 单引擎评分（0-100 风险度）+ 引擎自报置信度（0 = 无输入，退出融合）。 */
+data class EngineScore(
+    val key: String,
+    val label: String,
+    val score: Int,
+    val note: String,
+    val weight: Double,
+    val confidence: Int,
+    val family: String? = null,
+    /** 谱系相似度（仅谱系引擎填写，0..100）。 */
+    val similarity: Int? = null,
+)
+
+/** 判定理由链上的一条信号（给「为什么」一个可读答案）。 */
+data class Signal(
+    val source: String,
+    val severity: Severity,
+    val message: String,
+    val weight: Double,
+)
+
+/** 模拟引爆轨迹（静态特征 → 动态行为的推断记录，非真实沙箱，如实标注）。 */
+data class Trace(
+    val source: String,
+    val message: String,
+    val risk: Int,
+    val family: String?,
+)
+
+/** 多态谱系归因结果。 */
+data class LineageMatch(val family: String, val similarity: Int)
+
+/**
+ * 完整判定报告 —— 可审计：每个引擎的评分、权重、置信度，理由链，引爆轨迹，
+ * 融合分与最终置信度全部落盘，任何一个裁决都能被逐引擎回放。
+ */
+data class VerdictReport(
+    val id: String,
+    val target: String,
+    val kind: TargetKind,
+    val verdict: ThreatVerdict,
+    val confidence: Int,
+    val fusedScore: Int,
+    val family: String?,
+    val lineage: LineageMatch?,
+    val sha256: String,
+    val engines: List<EngineScore>,
+    val signals: List<Signal>,
+    val traces: List<Trace>,
+    val whitelisted: Boolean,
+    val durationMs: Long,
+    val createdAt: Long,
+) {
+    /** 是否需要人工处置（UNKNOWN 也算 —— fail-closed：不知道 ≠ 没事）。 */
+    val needsReview: Boolean
+        get() = verdict == ThreatVerdict.MALICIOUS || verdict == ThreatVerdict.SUSPICIOUS || verdict == ThreatVerdict.UNKNOWN
+}
+
+/**
+ * 判定引擎契约。
+ *
+ * [applicable] = false 表示「本引擎对此输入无话可说」，管线直接跳过 —— 它
+ * 不会以 0 分进入融合（0 分是「安全」的结论，无输入不是）。引擎内部异常由
+ * 管线兜底为 confidence=0 的失败记录：引擎挂了不会变成放行。
+ */
+interface Engine {
+    val key: String
+    val label: String
+    val defaultWeight: Double
+
+    fun applicable(input: ThreatInput): Boolean
+
+    fun evaluate(input: ThreatInput, index: RuleIndex): EngineScore
+
+    /** 构造本引擎评分的便捷函数（置信度 0 = 无输入）。 */
+    fun score(
+        score: Int,
+        note: String,
+        confidence: Int,
+        family: String? = null,
+        similarity: Int? = null,
+    ): EngineScore = EngineScore(key, label, score.coerceIn(0, 100), note, defaultWeight, confidence.coerceIn(0, 100), family, similarity)
+}
