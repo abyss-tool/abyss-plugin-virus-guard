@@ -76,6 +76,18 @@ data class VerdictReport(
     /** 是否需要人工处置（UNKNOWN 也算 —— fail-closed：不知道 ≠ 没事）。 */
     val needsReview: Boolean
         get() = verdict == ThreatVerdict.MALICIOUS || verdict == ThreatVerdict.SUSPICIOUS || verdict == ThreatVerdict.UNKNOWN
+
+    /**
+     * 决定性证据命中（签名 / 哈希 / 黑名单引擎 decisive 且分数达定性线）——
+     * 自动卸载四条件之一（§4）：名称单信号不得单独定性，卸载必须由它背书。
+     */
+    val hasDecisiveEvidence: Boolean
+        get() = engines.any { it.decisive && it.score >= DECISIVE_MIN_SCORE }
+
+    companion object {
+        /** 决定性证据的定性线（与 FusionEngine 决定性提升的下限一致）。 */
+        const val DECISIVE_MIN_SCORE: Int = 80
+    }
 }
 
 /**

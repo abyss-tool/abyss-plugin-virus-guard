@@ -57,6 +57,7 @@ class InMemoryStores : EventStore, QuarantineStore, ScanRecordStore, SettingsSto
         quarantines[id] = QuarantineRecord(
             id, entry.packageName, entry.sha256, entry.family, entry.confidence, entry.fusedScore,
             entry.method, entry.frozenAt, null,
+            entry.apkSnapshotPath, entry.signerSha256, entry.recoveryCode, entry.ruleGeneration,
         )
         id
     }

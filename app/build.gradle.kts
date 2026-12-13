@@ -56,6 +56,12 @@ android {
     lint {
         disable += "ExpiredTargetSdkVersion"
     }
+
+    // 跨 APK AIDL 双向桥（N-PLG-002）：IAntivirusBridge 契约与桥内核同包，
+    // 宿主经 ACTION_PLUGIN 绑定消费判定内核（app 模块默认开 AIDL，显式钉住防回归）。
+    buildFeatures {
+        aidl = true
+    }
 }
 
 dependencies {

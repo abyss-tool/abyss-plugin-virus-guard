@@ -13,10 +13,35 @@
             android:name="com.abyss.tools.plugin.HOST_ENTRY"
             android:value="com.abyss.plugin.virusguard.VirusGuardPlugin" />
 
-        <!-- N-VIR-001：安装事件接收器骨架（targetSdk 28 下 PACKAGE_ADDED
-             需显式注册；M1 管线先行，receiver 接线随 v0.2 会话监听降级链） -->
+        <!-- N-VIR-001 / E1：安装事件接收器 —— 显式注册（此前无 intent-filter，
+             插件装上去即聋：宿主绑不到它，它也收不到 PACKAGE_ADDED）。
+             exported=false：PACKAGE_ADDED / REPLACED 为保护广播（仅系统可发），
+             恶意 App 无法伪造事件喂给判定管线。 -->
         <receiver
             android:name=".InstallEventReceiver"
-            android:exported="false" />
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.PACKAGE_ADDED" />
+                <action android:name="android.intent.action.PACKAGE_REPLACED" />
+                <data android:scheme="package" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- N-PLG-002 / PLG-008：跨 APK AIDL 双向桥（HOST_API v2）。action 与宿主
+             PluginContract.ACTION_PLUGIN 对齐；exported 为跨 APK 绑定所必需，
+             onBind 一律校验 action，每个 AIDL 入口反查调用方签名（HostCallerGuard，
+             发布者指纹 pin），privileged 调用另需宿主签发的 SessionGrant（nonce
+             一次性 / TTL ≤ 300s）；无合法凭证直接拒绝。 -->
+        <service
+            android:name=".bridge.VirusGuardBridgeService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.abyss.tools.plugin.action.PLUGIN" />
+            </intent-filter>
+        </service>
     </application>
 </manifest>

@@ -26,7 +26,8 @@
 | 插件 ID | `abyss-plugin-virus-guard` |
 | 分类 | 系统工具（system） |
 | 版本 | v0.1.0（框架预览） |
-| 最低宿主 | App v0.8.0 / HOST_API v1 |
+| 最低宿主 | App v0.8.0 / HOST_API **v2**（fail-closed） |
+| 提供 | `antivirus-engine-v1` 能力（自 v0.2.0） |
 | 仓库 | [abyss-tool/abyss-plugin-virus-guard](https://github.com/abyss-tool/abyss-plugin-virus-guard) |
 | 补丁通道 | [`patches/index.json`](patches/index.json) |
 
@@ -42,6 +43,26 @@
 `pm install-session` 监听并执行静默卸载 —— 免 Shizuku 时降级为普通
 安装广播监听（只能提示，不能拦截）。本插件为独立 APK，按 Shizuku
 per-app 授权机制需单独授权一次。
+
+## 跨 APK 双向桥（HOST_API v2 · `antivirus-engine-v1`）
+
+双 APK 对抗形态的断点不在功能在接线 —— 插件 APK 装上去之后，宿主
+主壳经 `ACTION_PLUGIN`（`com.abyss.tools.plugin.action.PLUGIN`）绑定
+本插件的桥服务消费判定内核：
+
+- **信任链**：服务 exported 但每个 AIDL 入口反查调用方签名（宿主发布者
+  指纹 pin，fail-closed）；特权调用另需宿主 PluginBroker 签发的
+  SessionGrant（nonce 一次性 / TTL ≤ 300s）。
+- **双向死亡检测**：attach 后插件 linkToDeath 宿主 token —— 宿主进程
+  死亡，桥接会话即刻回收；插件侧判定与审计不依赖宿主存活。
+- **安装事件**：`InstallEventReceiver` 显式注册 `PACKAGE_ADDED` /
+  `PACKAGE_REPLACED` / `BOOT_COMPLETED`（exported=false，保护广播仅系统
+  可发）—— 收到事件即归一化 → 白名单硬短路 → Gen-20 判定 → 落盘留痕。
+- **白名单硬短路**：签名证书 SHA-256 主键（改包名 / 改名 / 重签名蹭白
+  全部失效），命中即高于档位与引擎一切结论；布尔入参不再是信任依据。
+- **卸载可撤回**：默认档不存在任何自动卸载路径；显式开启「自动处置档」
+  后，决定性证据 + 候选唯一 + 快照恢复码四条件齐备才可能 L2 卸载，
+  卸载前必留 APK 快照与恢复码（24 小时冷却窗口内可撤回）。
 
 ## 路线图
 

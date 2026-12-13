@@ -15,7 +15,7 @@ import kotlinx.serialization.Serializable
  */
 
 /** 处置状态。 */
-enum class EventAction { BLOCKED, QUARANTINED, ALLOWED, PENDING }
+enum class EventAction { BLOCKED, QUARANTINED, ALLOWED, PENDING, UNINSTALLED }
 
 /** 事件严重度（UI 语义）。 */
 enum class EventSeverity { CRITICAL, WARNING, INFO }
@@ -55,7 +55,11 @@ interface EventStore {
     fun countByAction(): Map<EventAction, Int>
 }
 
-/** 隔离方式（冻结形态），卸载永远不在此列。 */
+/**
+ * 隔离方式（冻结形态）。普通隔离永远不在此列；卸载走
+ * [ShieldRepository.recordAutoUninstall] —— 以快照记录（APK 副本 + 恢复码）
+ * 留存，凭恢复码可在冷却窗口内撤回（N-VIR-007 / C5）。
+ */
 enum class QuarantineMethod { DISABLE_COMPONENTS, SUSPEND_USER, VAULT_FILE }
 
 data class QuarantineRecord(
@@ -68,6 +72,14 @@ data class QuarantineRecord(
     val method: QuarantineMethod,
     val frozenAt: Long,
     val restoredAt: Long?,
+    /** 卸载快照：APK 副本路径（null = 普通冻结，无卸载）。 */
+    val apkSnapshotPath: String? = null,
+    /** 卸载快照：签名证书 SHA-256（恢复时重新绑定签名）。 */
+    val signerSha256: String? = null,
+    /** 卸载快照：恢复码（冷却窗口内凭码重装撤回）。 */
+    val recoveryCode: String? = null,
+    /** 卸载快照：规则世代（误杀追溯：哪一代规则触发的处置）。 */
+    val ruleGeneration: Long? = null,
 )
 
 data class NewQuarantine(
@@ -78,6 +90,10 @@ data class NewQuarantine(
     val fusedScore: Int,
     val method: QuarantineMethod,
     val frozenAt: Long,
+    val apkSnapshotPath: String? = null,
+    val signerSha256: String? = null,
+    val recoveryCode: String? = null,
+    val ruleGeneration: Long? = null,
 )
 
 interface QuarantineStore {
@@ -109,7 +125,7 @@ interface ScanRecordStore {
     fun count(): Int
 }
 
-/** 防护设置（JSON 整体落盘；默认值即安全默认：云情报关闭、只提示优先）。 */
+/** 防护设置（JSON 整体落盘；默认值即安全默认：云情报关闭、只提示优先、自动处置档关闭）。 */
 @Serializable
 data class SettingsState(
     val protectionLevel: ProtectionLevel = ProtectionLevel.STANDARD,
@@ -119,6 +135,12 @@ data class SettingsState(
     val notify: Boolean = true,
     val autoStartGuard: Boolean = true,
     val scanOnInstall: Boolean = true,
+    /**
+     * 自动处置档（§4「显式档位」）：默认 false —— 默认档不存在任何自动卸载
+     * 路径（N-VIR-006 FR-001 原样保留）；开启后 LOCKDOWN + 四条件齐备才允许 L2。
+     * 新增字段带默认值，历史 JSON 前向兼容。
+     */
+    val autoDisposal: Boolean = false,
 )
 
 interface SettingsStore {
