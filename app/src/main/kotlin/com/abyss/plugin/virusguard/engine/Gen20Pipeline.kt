@@ -39,12 +39,21 @@ class Gen20Pipeline(
     /** 管线引擎总数（九个判定引擎 + 一个 ML 集成）。 */
     val engineCount: Int get() = stage1.size + 1
 
+    /**
+     * @param whitelist 白名单快照（N-WL-001）：非 null 时签名证书主键命中即
+     *   **硬短路**（在融合器之前返回 EXEMPT 语义的 CLEAN，不进入任何引擎）；
+     *   null = M1 兼容路径，布尔入参 [ThreatInput.userWhitelisted] 语义不变
+     *   （不再作为可信事实源，仅由采集层过渡使用）。
+     */
     fun analyze(
         input: ThreatInput,
         rules: ShieldRules = ShieldRules.builtin(),
         now: Long = System.currentTimeMillis(),
+        whitelist: WhitelistSnapshot? = null,
     ): VerdictReport {
         val started = System.nanoTime()
+        val sha = input.apkSha256?.trim()?.lowerNorm()?.takeIf { it.isNotEmpty() } ?: sha256Hex(input.target)
+        whitelistShortCircuit(input, whitelist, sha, started, now)?.let { return it }
         val index = RuleIndex.of(rules)
 
         val scores = stage1.filter { it.applicable(input) }.map { engine ->
@@ -66,7 +75,6 @@ class Gen20Pipeline(
         }
         scores += mlScore
 
-        val sha = input.apkSha256?.trim()?.lowerNorm()?.takeIf { it.isNotEmpty() } ?: sha256Hex(input.target)
         val result = fusion.fuse(input, scores, sha)
         val traces = if (detonation.applicable(input)) detonation.inferTraces(input, rules) else emptyList()
         val lineage = scores
@@ -92,6 +100,56 @@ class Gen20Pipeline(
             createdAt = now,
         )
     }
+
+    /**
+     * 白名单硬短路（N-WL-001）：签名证书主键命中 SCAN_EXEMPT 即在融合器之前返回。
+     *
+     * 短路语义：不受档位 / 置信度 / 云查 / 候选归因影响 —— 命中即 EXEMPT（CLEAN
+     * + whitelisted=true），引擎一个都不跑（省电）也不给「看起来扫过了」的假象，
+     * signals 首条就是「白名单短路」的审计原因与代际。
+     */
+    private fun whitelistShortCircuit(
+        input: ThreatInput,
+        whitelist: WhitelistSnapshot?,
+        sha: String,
+        startedNanos: Long,
+        now: Long,
+    ): VerdictReport? {
+        if (whitelist == null) return null
+        val inputCerts = input.signerCertSha256.mapNotNull { WhitelistLedger.normalizeCert(it) }.toSet()
+        if (inputCerts.isEmpty()) return null
+        val hit = whitelist.entries.firstOrNull { entry ->
+            val cert = entry.signerCertSha256 ?: return@firstOrNull false
+            entry.confirmed &&
+                cert in inputCerts &&
+                WhitelistScope.SCAN_EXEMPT in entry.scopes &&
+                entry.packageName == input.effectivePackage
+        } ?: return null
+        return VerdictReport(
+            id = UUID.randomUUID().toString(),
+            target = input.target,
+            kind = input.kind,
+            verdict = ThreatVerdict.CLEAN,
+            confidence = 97,
+            fusedScore = 0,
+            family = null,
+            lineage = null,
+            sha256 = sha,
+            engines = emptyList(),
+            signals = listOf(
+                Signal(
+                    source = "whitelist-ledger",
+                    severity = Severity.CLEAN,
+                    message = "病毒白名单硬短路：签名证书命中（包 ${hit.packageName}，代 ${whitelist.generation}）—— 高于档位与引擎的一切结论",
+                    weight = 1.0,
+                ),
+            ),
+            traces = emptyList(),
+            whitelisted = true,
+            durationMs = (System.nanoTime() - startedNanos) / 1_000_000,
+            createdAt = now,
+        )
+    }
 }
 
 /**
@@ -104,6 +162,10 @@ object ShieldAnalyzer {
 
     fun analyze(input: ThreatInput, rules: ShieldRules = ShieldRules.builtin()): VerdictReport =
         pipeline.analyze(input, rules)
+
+    /** 白名单快照版（N-WL-001 硬短路路径；规则取内置集）。 */
+    fun analyze(input: ThreatInput, whitelist: WhitelistSnapshot?): VerdictReport =
+        pipeline.analyze(input, ShieldRules.builtin(), System.currentTimeMillis(), whitelist)
 
     fun decide(report: VerdictReport, level: ProtectionLevel): PolicyDecision =
         PolicyEngine.decide(report, level)

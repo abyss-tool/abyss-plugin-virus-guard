@@ -144,6 +144,12 @@ data class ThreatInput(
     val urlFeatures: UrlFeatures? = null,
     val fileSizeBytes: Long? = null,
     val userWhitelisted: Boolean = false,
+    /**
+     * 候选数量（E2 候选歧义）：安装事件 / 归因观测得到的候选包个数。
+     * null = 未知 —— **与 ≥2 同等对待，不唯一**（fail-closed：不猜测）；
+     * 仅恰好 1 时自动卸载的「候选唯一」条件才成立。
+     */
+    val candidateCount: Int? = null,
 ) {
     /** 包名：显式字段优先，APK 目标退化为 target 本身。 */
     val effectivePackage: String

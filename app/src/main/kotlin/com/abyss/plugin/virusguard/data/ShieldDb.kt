@@ -32,7 +32,8 @@ class ShieldDb(
         db.execSQL(
             "CREATE TABLE quarantine (id INTEGER PRIMARY KEY AUTOINCREMENT, package_name TEXT NOT NULL, " +
                 "sha256 TEXT NOT NULL, family TEXT, confidence INTEGER NOT NULL, fused_score INTEGER NOT NULL, " +
-                "method TEXT NOT NULL, frozen_at INTEGER NOT NULL, restored_at INTEGER)",
+                "method TEXT NOT NULL, frozen_at INTEGER NOT NULL, restored_at INTEGER, " +
+                "apk_snapshot_path TEXT, signer_sha256 TEXT, recovery_code TEXT, rule_generation INTEGER)",
         )
         db.execSQL(
             "CREATE TABLE scans (id INTEGER PRIMARY KEY AUTOINCREMENT, target TEXT NOT NULL, kind TEXT NOT NULL, " +
@@ -44,7 +45,14 @@ class ShieldDb(
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        // v1：无迁移路径。后续版本在此按 oldVersion 逐级迁移，禁止 drop-recreate（审计数据不可丢）
+        // v1 → v2：卸载快照四列（N-VIR-007 C5 —— APK 副本 / 签名指纹 / 恢复码 / 规则世代）。
+        // 逐列 ALTER，禁止 drop-recreate（隔离与审计数据不可丢）。
+        if (oldVersion < 2) {
+            db.execSQL("ALTER TABLE quarantine ADD COLUMN apk_snapshot_path TEXT")
+            db.execSQL("ALTER TABLE quarantine ADD COLUMN signer_sha256 TEXT")
+            db.execSQL("ALTER TABLE quarantine ADD COLUMN recovery_code TEXT")
+            db.execSQL("ALTER TABLE quarantine ADD COLUMN rule_generation INTEGER")
+        }
     }
 
     /* ── EventStore ─────────────────────────────────────────────────────── */
@@ -112,6 +120,10 @@ class ShieldDb(
             put("fused_score", entry.fusedScore)
             put("method", entry.method.name)
             put("frozen_at", entry.frozenAt)
+            put("apk_snapshot_path", entry.apkSnapshotPath)
+            put("signer_sha256", entry.signerSha256)
+            put("recovery_code", entry.recoveryCode)
+            put("rule_generation", entry.ruleGeneration)
         })
     }
 
@@ -230,6 +242,10 @@ class ShieldDb(
         method = enumOr(c.getString(6), QuarantineMethod.DISABLE_COMPONENTS),
         frozenAt = c.getLong(7),
         restoredAt = if (c.isNull(8)) null else c.getLong(8),
+        apkSnapshotPath = if (c.isNull(9)) null else c.getString(9),
+        signerSha256 = if (c.isNull(10)) null else c.getString(10),
+        recoveryCode = if (c.isNull(11)) null else c.getString(11),
+        ruleGeneration = if (c.isNull(12)) null else c.getLong(12),
     )
 
     private fun readScan(c: android.database.Cursor): ScanRecord = ScanRecord(
@@ -250,12 +266,12 @@ class ShieldDb(
         runCatching { enumValueOf<T>(name) }.getOrDefault(fallback)
 
     companion object {
-        const val VERSION = 1
+        const val VERSION = 2
         private const val SETTINGS_KEY = "shield_settings"
         private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
         private val EVENT_COLS = arrayOf("id", "title", "target", "family", "severity", "action", "detail", "created_at")
         private val QUARANTINE_COLS =
-            arrayOf("id", "package_name", "sha256", "family", "confidence", "fused_score", "method", "frozen_at", "restored_at")
+            arrayOf("id", "package_name", "sha256", "family", "confidence", "fused_score", "method", "frozen_at", "restored_at", "apk_snapshot_path", "signer_sha256", "recovery_code", "rule_generation")
         private val SCAN_COLS =
             arrayOf("id", "target", "kind", "verdict", "confidence", "fused_score", "family", "sha256", "report_json", "duration_ms", "created_at")
     }
