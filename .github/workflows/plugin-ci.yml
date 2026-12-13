@@ -46,6 +46,18 @@ jobs:
           chmod +x tools/validate_plugin.py
           python3 tools/validate_plugin.py
 
+      # ── 双 APK 桥接静态门禁（N-PLG-002 / PLG-008 / FEAT-045 P0）───────
+      #    把「两个 APK 之间的线」钉死：桥 service / 安装事件接收器 /
+      #    契约镜像 v2 / 能力声明 / AIDL 四方法 / 信任锚，坏输入自测全拒。
+      #    本地同款可跑：
+      #      python3 tools/plugin_bridge_gate.py --self-test
+      #      python3 tools/plugin_bridge_gate.py
+      - name: Plugin bridge gate (N-PLG-002 静态门禁 + 自测)
+        run: |
+          chmod +x tools/plugin_bridge_gate.py
+          python3 tools/plugin_bridge_gate.py --self-test
+          python3 tools/plugin_bridge_gate.py
+
   build:
     name: Gradle 构建 + 纯 JVM 单测（N-APP-001 FR-006）
     runs-on: ubuntu-latest
