@@ -24,6 +24,9 @@ class Gen20Pipeline(
     private val detonation = DetonationEngine()
     private val stage1: List<Engine> = listOf(
         HashEngine(),
+        // 内容特征（打重打包 / 重签名克隆体）：整包哈希与证书指纹恰恰是重打包
+        // 最容易改掉的两样，内容条目本身才是稳定锚 —— 与哈希层同属精确/静态层。
+        ContentFeatureEngine(),
         SignatureEngine(),
         HeuristicEngine(),
         EntropyEngine(),
@@ -36,7 +39,7 @@ class Gen20Pipeline(
     private val ml = MlEngine()
     private val fusion = FusionEngine()
 
-    /** 管线引擎总数（九个判定引擎 + 一个 ML 集成）。 */
+    /** 管线引擎总数（判定引擎 + 一个 ML 集成）。 */
     val engineCount: Int get() = stage1.size + 1
 
     /**

@@ -11,6 +11,10 @@ internal fun sha256Hex(text: String): String =
     MessageDigest.getInstance("SHA-256").digest(text.toByteArray(Charsets.UTF_8))
         .joinToString("") { "%02x".format(it) }
 
+/** SHA-256 hex（字节入口 —— APK 条目流式哈希用，不把整包读进内存）。 */
+internal fun sha256HexBytes(bytes: ByteArray): String =
+    MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+
 /**
  * Mulberry32 —— 32 位种子 PRNG。
  * 融合层的「审计噪声」用它：同一目标永远得到同一裁决（哈希种子 → 同一随机序列），

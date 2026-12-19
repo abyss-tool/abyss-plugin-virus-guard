@@ -6,7 +6,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 端到端：输入 → 十引擎 → 融合 → 报告 → 策略。 */
+/** 端到端：输入 → 判定引擎（含内容特征）→ 融合 → 报告 → 策略。 */
 class Gen20PipelineTest {
 
     private val pipeline = Gen20Pipeline()
@@ -158,7 +158,8 @@ class Gen20PipelineTest {
         assertTrue(r.confidence in 0..100)
         assertTrue(r.durationMs >= 0)
         assertTrue(r.createdAt > 0)
-        assertEquals(10, pipeline.engineCount)
+        // 十判定引擎 + 内容特征 + ML 集成
+        assertEquals(11, pipeline.engineCount)
     }
 
     @Test
