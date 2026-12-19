@@ -143,6 +143,8 @@ data class ThreatInput(
     val domainAgeDays: Int? = null,
     val urlFeatures: UrlFeatures? = null,
     val fileSizeBytes: Long? = null,
+    /** 内容指纹（多信号内容特征；缺省 = 无输入，内容引擎退出融合）。 */
+    val contentProfile: ContentProfile? = null,
     val userWhitelisted: Boolean = false,
     /**
      * 候选数量（E2 候选歧义）：安装事件 / 归因观测得到的候选包个数。

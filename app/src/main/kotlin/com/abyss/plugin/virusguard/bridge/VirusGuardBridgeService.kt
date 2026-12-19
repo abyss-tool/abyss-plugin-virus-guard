@@ -56,6 +56,8 @@ class VirusGuardBridgeService : Service() {
                 ShieldAnalyzer.analyze(input, repository.whitelistSnapshot())
             },
             engineVersion = pluginVersion(),
+            // 探针如实上报引擎数（随管线扩容自动跟随，不再手写常量漂移）
+            engineCount = ShieldAnalyzer.pipeline.engineCount,
             onAudit = { event, sessionId, detail -> appendAudit(event, sessionId, detail) },
         )
     }

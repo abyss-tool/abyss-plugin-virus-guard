@@ -62,6 +62,33 @@ data class DetonationRule(
     val trace: String,
 )
 
+/**
+ * 内容特征种子 —— 打「改包名 / 改名 / 重签名」克隆体的规则单元。
+ *
+ * 两种用法：
+ *  - **恶意家族种子**：`legitSignerCertSha256 = null`，内容条目集合与样本高度
+ *    重合即定性归因到 [family]；
+ *  - **正版重打包种子**：`legitSignerCertSha256` 填正版发布者证书指纹 ——
+ *    内容与正版一致但签名不是正版 → 判定「重打包克隆」（这比纯签名链路强：
+ *    它比的是内容像不像正版，而不是签名是不是正版）。
+ *
+ * @param contentDigest 内容摘要（[ContentProfile.contentDigest]）；精确命中即定性，
+ *                      规则包里放这个稳定值而不是整包哈希。
+ * @param contentEntryHashes 条目哈希集合（DEX ∪ 资产）—— 相似度的分子来源。
+ * @param minSharedEntries 最小共享条目数：低于此值视为巧合（公共库 / 开源框架）。
+ * @param minSimilarity 最小相似度（共享 ÷ 种子规模，%）：达到才定性。
+ */
+data class ContentSeed(
+    val family: String,
+    val contentDigest: String? = null,
+    val contentEntryHashes: Set<String> = emptySet(),
+    val componentClasses: Set<String> = emptySet(),
+    /** 非空 = 正版重打包种子（内容像正版但签名不是正版 → 重打包克隆）。 */
+    val legitSignerCertSha256: String? = null,
+    val minSharedEntries: Int = 3,
+    val minSimilarity: Int = 45,
+)
+
 data class ShieldRules(
     val packageNameBlocklist: Set<String> = emptySet(),
     val packageNameWatchlist: Set<String> = emptySet(),
@@ -79,6 +106,8 @@ data class ShieldRules(
     val brandProfiles: List<BrandProfile> = emptyList(),
     val familyProfiles: List<FamilyProfile> = emptyList(),
     val obfuscatorMarkers: List<String> = emptyList(),
+    /** 内容特征种子（打重打包 / 重签名克隆体；见 [ContentSeed]）。 */
+    val contentSeeds: List<ContentSeed> = emptyList(),
 ) {
     companion object {
         val EMPTY = ShieldRules()
@@ -328,5 +357,42 @@ object BuiltInRules {
             ),
         ),
         obfuscatorMarkers = listOf("apkprotect", "bangcle", "ijiami", "libjiagu", "legu", "libDexHelper", "xor"),
+        contentSeeds = listOf(
+            // 恶意家族内容种子：改包名 / 改名 / 重签名都不改变 DEX 与资产条目本身。
+            ContentSeed(
+                family = "banking-trojan",
+                contentEntryHashes = setOf(
+                    "23d54cd8ccaf51f0b4b1ddec0448f07195fb71a145838da38fd237ec9dc347dd",
+                    "0c137ff7ca92a574eeb593cdac421270bc4fe0dc319270850105ea1b9fbf55a1",
+                    "6230939cf39973f21bc4d650203da5371ee064e818876baf260c016074f6a20b",
+                    "7ea190313fcf3c6cb0e6d15b1a65b447a99dcc8cb57bc04d00dff1643243e21b",
+                ),
+                componentClasses = setOf(
+                    "com.bank.update.svc.MainActivity",
+                    "com.bank.update.svc.SmsRelayService",
+                    "com.bank.update.svc.A11yService",
+                ),
+                minSharedEntries = 3,
+                minSimilarity = 45,
+            ),
+            // 正版重打包种子：内容与正版一致但签名不是官方发布者 = 重打包克隆
+            //（纯签名链路做不到这一步 —— 它比的是内容像不像，不是签名是不是）。
+            ContentSeed(
+                family = "repackaged:whatsapp",
+                contentEntryHashes = setOf(
+                    "2dba89e724995cbe599371162c088ec3ebfa9ef6cb5e8af83bd5edde0518cd57",
+                    "dc09a74eab9cb1ec8008adc2f914ed38acfc786fccc0f0dcf5aad8ca7fbdde7c",
+                    "0b9a45cf34e90035c9497f605656872b3c071cbede41db605f2b3a6d9e8b0afa",
+                    "91c28af9ec8411a19cd833b59a3bbad80d400d9c64592f09aaca2df49349e974",
+                ),
+                componentClasses = setOf(
+                    "com.whatsapp.HomeActivity",
+                    "com.whatsapp.ContactPickerActivity",
+                ),
+                legitSignerCertSha256 = "dea5eed9d924e60c5ec56ff1246cc1de19e0de1aeb54880c7a383a5dc371fb54",
+                minSharedEntries = 3,
+                minSimilarity = 45,
+            ),
+        ),
     )
 }
