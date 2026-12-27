@@ -2,6 +2,7 @@ plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.serialization")
+    id("org.jetbrains.kotlin.plugin.compose")
 }
 
 android {
@@ -20,7 +21,7 @@ android {
         val version = Regex("\"version\"\\s*:\\s*\"([^\"]+)\"")
             .find(manifestJson)?.groupValues?.getOrNull(1) ?: "0.1.0"
         versionName = version
-        versionCode = 1
+        versionCode = 2
     }
 
     signingConfigs {
@@ -61,6 +62,8 @@ android {
     // 宿主经 ACTION_PLUGIN 绑定消费判定内核（app 模块默认开 AIDL，显式钉住防回归）。
     buildFeatures {
         aidl = true
+        // 统一病毒拦截插件（v0.2.0）：拦截页 + 应急悬浮窗全部 Material 3 Compose
+        compose = true
     }
 }
 
@@ -72,6 +75,23 @@ dependencies {
     //   与 CI 的 tools/minisign_py.py 同格式互验（N-SEC-001 端上闭环）。
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0")
     implementation("net.i2p.crypto:eddsa:0.3.0")
+
+    // ── Material 3 界面（Compose BOM 与主壳 / app-builder 同一条线）──────────
+    implementation(platform("androidx.compose:compose-bom:2026.02.00"))
+    implementation("androidx.compose.material3:material3")
+    implementation("androidx.compose.ui:ui")
+    implementation("androidx.compose.foundation:foundation")
+    // 图标：material3 1.4 起不再传递依赖 material-icons-core，需要显式声明（版本由 BOM 管理）
+    implementation("androidx.compose.material:material-icons-core")
+    implementation("androidx.activity:activity-compose:1.9.3")
+    implementation("androidx.core:core-ktx:1.15.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
+
+    // ── Shizuku 独立授权（plugin.json shizuku.ownAuth=true 的实现面）──────────
+    // 处置指令（force-stop / disable / uninstall / clear）经 adb shell 上下文执行；
+    // 与主壳 core:shell 同一版本（Maven Central）。API 包名是 rikka.shizuku。
+    implementation("dev.rikka.shizuku:api:13.1.5")
+    implementation("dev.rikka.shizuku:provider:13.1.5")
 
     testImplementation(kotlin("test"))
 }
