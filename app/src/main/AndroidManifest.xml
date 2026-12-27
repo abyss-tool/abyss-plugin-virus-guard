@@ -4,14 +4,22 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
 
     <application
         android:label="@string/app_name"
-        android:allowBackup="false">
+        android:allowBackup="false"
+        android:theme="@style/Theme.VirusGuard">
 
         <meta-data
             android:name="com.abyss.tools.plugin.HOST_ENTRY"
             android:value="com.abyss.plugin.virusguard.VirusGuardPlugin" />
+
+        <!-- 统一病毒拦截插件（v0.2.0）：拦截页 UI 入口（宿主经 PackageManager meta-data 发现） -->
+        <meta-data
+            android:name="com.abyss.tools.plugin.UI_ENTRIES"
+            android:value="com.abyss.plugin.virusguard.ui.GuardActivity" />
 
         <!-- N-VIR-001 / E1：安装事件接收器 —— 显式注册（此前无 intent-filter，
              插件装上去即聋：宿主绑不到它，它也收不到 PACKAGE_ADDED）。
@@ -43,5 +51,62 @@
                 <action android:name="com.abyss.tools.plugin.action.PLUGIN" />
             </intent-filter>
         </service>
+
+        <!-- ── 锁机自救：触发守护 / 应急面板 / 跨进程守卫 / 周期自愈 ─────────────── -->
+        <service
+            android:name=".guard.GuardTriggerService"
+            android:exported="false" />
+        <service
+            android:name=".guard.GuardOverlayService"
+            android:exported="false" />
+        <service
+            android:name=".guard.GuardSentinelService"
+            android:exported="false"
+            android:process=":shield" />
+        <service
+            android:name=".guard.GuardSentinelJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+        <receiver
+            android:name=".guard.GuardBootReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+        <receiver
+            android:name=".guard.GuardReviveReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.abyss.plugin.virusguard.action.REVIVE" />
+            </intent-filter>
+        </receiver>
+
+        <!-- 拦截页（Material 3）：概览 / 扫描 / 事件 / 设置；宿主与桌面图标均可打开 -->
+        <activity
+            android:name=".ui.GuardActivity"
+            android:exported="true"
+            android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- Shizuku 独立授权（plugin.json shizuku.ownAuth=true）：本插件是独立 APK，
+             按 Shizuku per-app 授权机制需单独授权一次。 -->
+        <provider
+            android:name="rikka.shizuku.ShizukuProvider"
+            android:authorities="${applicationId}.shizuku"
+            android:multiprocess="false"
+            android:enabled="true"
+            android:exported="true"
+            android:permission="android.permission.INTERACT_ACROSS_USERS_FULL">
+            <meta-data
+                android:name="moe.shizuku.client.V3_SUPPORT"
+                android:value="true" />
+        </provider>
     </application>
 </manifest>

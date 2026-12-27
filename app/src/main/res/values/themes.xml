@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 窗口级主题：Compose 侧由 VirusGuardTheme 承担全部 M3 配色 / 排版 / 形状；
+     这里只负责无标题栏与边到边。 -->
+<resources>
+    <style name="Theme.VirusGuard" parent="android:Theme.Material.NoActionBar" />
+</resources>

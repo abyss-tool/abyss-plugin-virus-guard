@@ -5,4 +5,6 @@ plugins {
     id("org.jetbrains.kotlin.android") version "2.3.21" apply false
     // 规则包 / 设置 / 扫描报告的 JSON 序列化（与主仓同矩阵：serialization 1.9.0）
     id("org.jetbrains.kotlin.plugin.serialization") version "2.3.21" apply false
+    // Compose 编译器插件：Kotlin 2.x 起随 Kotlin 同版本发布（与主壳 / app-builder 同线）
+    id("org.jetbrains.kotlin.plugin.compose") version "2.3.21" apply false
 }

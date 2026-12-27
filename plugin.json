@@ -1,21 +1,23 @@
 {
   "id": "abyss-plugin-virus-guard",
   "name": "病毒拦截",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "minHost": 2,
   "minApp": "0.8.0",
   "packageName": "com.abyss.plugin.virusguard",
   "category": "system",
-  "summary": "安装事件拦截 + 病毒特征引擎：ClamAV 级本地签名库 + VirusTotal 云查询 + 已装应用全盘扫描与处置面板，支持独立 Shizuku 授权（安装监听与静默处置）。",
+  "summary": "统一病毒拦截：安装事件拦截 + Gen-20 十引擎与版本化特征库并联裁决 + APK 深度采集（哈希 / 签名 / 权限 / 静态特征）+ Material 3 拦截页与应急悬浮窗 + 锁机自救连击触发 + 自保护哨兵，Shizuku 独立授权处置。",
   "icon": "🦠",
   "permissions": [
     "INTERNET",
     "FOREGROUND_SERVICE",
-    "RECEIVE_BOOT_COMPLETED"
+    "RECEIVE_BOOT_COMPLETED",
+    "SYSTEM_ALERT_WINDOW",
+    "QUERY_ALL_PACKAGES"
   ],
   "shizuku": {
     "ownAuth": true,
-    "reason": "安装事件拦截经 Shizuku（ADB shell 上下文）挂接 pm install-session 监听与静默卸载处置 —— 免 Shizuku 时降级为普通安装广播监听（仅提示，不能拦截）；本插件为独立 APK，按 Shizuku per-app 授权机制需单独授权一次。"
+    "reason": "安装事件拦截与处置（强制停止 / 停用 / 卸载 / 清数据）经 Shizuku（ADB shell 上下文）执行 —— 免 Shizuku 时降级为安装广播监听（仅提示，不能拦截也不能处置）；本插件为独立 APK，按 Shizuku per-app 授权机制需单独授权一次。"
   },
   "provides": [
     {
@@ -28,9 +30,9 @@
   "repo": "abyss-tool/abyss-plugin-virus-guard",
   "patchChannel": "https://raw.githubusercontent.com/abyss-tool/abyss-plugin-virus-guard/main/patches/index.json",
   "roadmap": [
-    "v0.2 拦截骨架：安装广播 + 会话监听 + 信任判定管线",
-    "v0.3 本地特征引擎：ClamAV 签名库移植 + 哈希黑名单",
-    "v0.4 VirusTotal 云查询（限额调度 + 结果缓存）",
-    "v0.5 全盘扫描与处置面板（隔离 / 卸载引导 / 白名单）"
+    "v0.2 统一病毒拦截：Gen-20 ∥ 宿主管线并联裁决 + APK 深度采集 + Material 3 拦截页 / 应急悬浮窗 + 锁机自救 + 自保护 + Shizuku 处置（已交付）",
+    "v0.3 Shizuku 会话级安装拦截（pm install-session 监听，可回拦进行中的安装）",
+    "v0.4 特征库差量链在线更新（SignaturePatchPlanner 已就绪，接入补丁通道下载）",
+    "v0.5 隔离执行器（禁用组件 / 挂起用户）与撤回重装"
   ]
 }
