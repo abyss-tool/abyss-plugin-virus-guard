@@ -17,12 +17,6 @@ class GuardActivity : ComponentActivity() {
 
     private var controller: GuardController? = null
 
-    override fun onStart() {
-        super.onStart()
-        // N-APR-001：每次回前台重查（宿主设置可能已变；ContentObserver 负责停驻实时刷新）。
-        AppearanceClientHub.shared.refresh(this)
-    }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
@@ -42,6 +36,8 @@ class GuardActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         GuardRuntime.runner.refreshPermission()
+        // N-APR-001：每次回前台重查宿主外观快照（ContentObserver 负责停驻实时刷新）。
+        AppearanceClientHub.shared.refresh(this)
     }
 
     override fun onDestroy() {

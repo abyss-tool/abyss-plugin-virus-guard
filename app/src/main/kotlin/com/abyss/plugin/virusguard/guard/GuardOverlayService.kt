@@ -96,7 +96,7 @@ class GuardOverlayService : Service() {
             setViewTreeSavedStateRegistryOwner(windowOwner)
             setViewTreeViewModelStoreOwner(windowOwner)
             // N-APR-001：应急悬浮窗与拦截页同一快照（视觉一体）。
-            AppearanceClientHub.shared.refresh(this)
+            AppearanceClientHub.shared.refresh(this@GuardOverlayService)
             setContent {
                 AbyssAppearanceTheme(client = AppearanceClientHub.shared) {
                     OverlayPanel(
