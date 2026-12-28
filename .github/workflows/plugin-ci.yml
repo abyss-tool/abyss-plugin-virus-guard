@@ -57,6 +57,9 @@ jobs:
           chmod +x tools/plugin_bridge_gate.py
           python3 tools/plugin_bridge_gate.py --self-test
           python3 tools/plugin_bridge_gate.py
+          # N-APR-001 · 外观跟随门禁（契约镜像哈希 / 字体资产 / 零裸调 / 声明 / 诚实文案 / 鉴权锚）
+          python3 tools/appearance_follow_gate.py --self-test
+          python3 tools/appearance_follow_gate.py
 
   build:
     name: Gradle 构建 + 纯 JVM 单测（N-APP-001 FR-006）

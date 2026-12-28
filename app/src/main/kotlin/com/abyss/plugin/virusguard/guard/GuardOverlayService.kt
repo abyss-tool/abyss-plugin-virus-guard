@@ -26,7 +26,8 @@ import com.abyss.plugin.virusguard.engine.ThreatVerdict
 import com.abyss.plugin.virusguard.ui.overlay.Candidate
 import com.abyss.plugin.virusguard.ui.overlay.OverlayPanel
 import com.abyss.plugin.virusguard.ui.overlay.OverlayState
-import com.abyss.plugin.virusguard.ui.theme.VirusGuardTheme
+import com.abyss.plugin.virusguard.appearance.AppearanceClientHub
+import com.abyss.plugin.virusguard.appearance.AbyssAppearanceTheme
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -94,8 +95,10 @@ class GuardOverlayService : Service() {
             setViewTreeLifecycleOwner(windowOwner)
             setViewTreeSavedStateRegistryOwner(windowOwner)
             setViewTreeViewModelStoreOwner(windowOwner)
+            // N-APR-001：应急悬浮窗与拦截页同一快照（视觉一体）。
+            AppearanceClientHub.shared.refresh(this)
             setContent {
-                VirusGuardTheme {
+                AbyssAppearanceTheme(client = AppearanceClientHub.shared) {
                     OverlayPanel(
                         state = state,
                         onForceStop = { pkg -> act(pkg, GuardCommands.forceStop(pkg), "已强制停止 $pkg") },
