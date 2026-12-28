@@ -28,6 +28,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import com.abyss.plugin.virusguard.ui.components.GuardIcons
 import com.abyss.plugin.virusguard.ui.screens.DashboardScreen
 import com.abyss.plugin.virusguard.ui.screens.EventsScreen
@@ -73,22 +74,32 @@ fun GuardApp(controller: GuardController) {
             }
         },
     ) { padding ->
-        AnimatedContent(
-            targetState = current,
+        androidx.compose.foundation.layout.Column(
             modifier = Modifier.fillMaxSize().padding(padding),
-            transitionSpec = {
-                (fadeIn(tween(220)) + slideIntoContainer(AnimatedContentTransitionScope.SlideDirection.Start, tween(300)))
-                    .togetherWith(fadeOut(tween(90)))
-            },
-            label = "guard-nav",
-        ) { dest ->
-            when (dest) {
-                Destination.DASHBOARD -> DashboardScreen(state, controller) { id ->
-                    current = Destination.entries.firstOrNull { it.name.equals(id, ignoreCase = true) } ?: Destination.DASHBOARD
+        ) {
+            // N-APR-001 · 外观同步状态条（三态诚实展示：已同步 / 同步中 /
+            // 未跟随 + 错误码；与 AbyssAppearanceTheme 同一客户端实例）。
+            com.abyss.plugin.virusguard.appearance.AppearanceStatusChip(
+                client = com.abyss.plugin.virusguard.appearance.AppearanceClientHub.shared,
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+            )
+            AnimatedContent(
+                targetState = current,
+                modifier = Modifier.weight(1f).fillMaxSize(),
+                transitionSpec = {
+                    (fadeIn(tween(220)) + slideIntoContainer(AnimatedContentTransitionScope.SlideDirection.Start, tween(300)))
+                        .togetherWith(fadeOut(tween(90)))
+                },
+                label = "guard-nav",
+            ) { dest ->
+                when (dest) {
+                    Destination.DASHBOARD -> DashboardScreen(state, controller) { id ->
+                        current = Destination.entries.firstOrNull { it.name.equals(id, ignoreCase = true) } ?: Destination.DASHBOARD
+                    }
+                    Destination.SCAN -> ScanScreen(state, controller)
+                    Destination.EVENTS -> EventsScreen(state, controller)
+                    Destination.SETTINGS -> SettingsScreen(state, controller)
                 }
-                Destination.SCAN -> ScanScreen(state, controller)
-                Destination.EVENTS -> EventsScreen(state, controller)
-                Destination.SETTINGS -> SettingsScreen(state, controller)
             }
         }
     }

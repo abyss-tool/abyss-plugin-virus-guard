@@ -5,6 +5,7 @@
   "minHost": 2,
   "minApp": "0.8.0",
   "packageName": "com.abyss.plugin.virusguard",
+  "appearance": "abyss-appearance-v1",
   "category": "system",
   "summary": "统一病毒拦截：安装事件拦截 + Gen-20 十引擎与版本化特征库并联裁决 + APK 深度采集（哈希 / 签名 / 权限 / 静态特征）+ Material 3 拦截页与应急悬浮窗 + 锁机自救连击触发 + 自保护哨兵，Shizuku 独立授权处置。",
   "icon": "🦠",
